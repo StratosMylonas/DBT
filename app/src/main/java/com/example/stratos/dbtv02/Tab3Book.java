@@ -2,7 +2,6 @@ package com.example.stratos.dbtv02;
 
 import android.app.DatePickerDialog;
 import android.content.Intent;
-import android.database.Cursor;
 import android.os.Bundle;
 import androidx.fragment.app.Fragment;
 import android.view.LayoutInflater;
@@ -16,9 +15,9 @@ import android.widget.DatePicker;
 import android.widget.EditText;
 import android.widget.Toast;
 
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
-import java.util.Locale;
+import java.util.Date;
+import java.util.List;
 
 /**
  * Created by Stratos on 11/18/2016.
@@ -28,7 +27,7 @@ public class Tab3Book extends Fragment {
 
     EditText date1,date2;
     DatabaseHelper myDb;
-    Calendar myCalendar,temp;
+    Calendar myCalendar;
     Calendar myCalendar2;
     Button  display;
     DatePickerDialog.OnDateSetListener datepicker1;
@@ -43,25 +42,21 @@ public class Tab3Book extends Fragment {
         date2 = (EditText)rootView.findViewById(R.id.date2);
         display=(Button)rootView.findViewById(R.id.displayBtn) ;
 
-        Cursor res = myDb.getAllData();
-
-        if(res.getCount() == 0) {
-            // show message
+        List<MeasurementRecord> rows = myDb.getMeasurements();
+        if (rows.isEmpty()) {
             Toast.makeText(getContext(), "No Measurements", Toast.LENGTH_SHORT).show();
             return rootView;
         }
 
-        res.moveToNext();
-        String firstDate = res.getString(1).substring(0,10);
-        date1.setText(firstDate);
-        String [] parts = firstDate.split("-");
+        Date firstStored = MeasurementDates.parseStorage(rows.get(0).storedDateTime);
+        if (firstStored == null) {
+            Toast.makeText(getContext(), "No Measurements", Toast.LENGTH_SHORT).show();
+            return rootView;
+        }
         myCalendar = Calendar.getInstance();
-        temp = Calendar.getInstance();
-        temp.set(Calendar.YEAR, Integer.parseInt(parts[2]));
-        temp.set(Calendar.MONTH, Integer.parseInt(parts[1])-1);
-        temp.set(Calendar.DAY_OF_MONTH,Integer.parseInt(parts[0]));
-        myCalendar=temp;
+        myCalendar.setTime(firstStored);
         myCalendar2 = Calendar.getInstance();
+        date1.setText(MeasurementDates.formatUi(firstStored));
 
         display.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -81,13 +76,9 @@ public class Tab3Book extends Fragment {
                     return;
                 }
 
-                long time1 = myCalendar.getTimeInMillis();
-                long time2 = myCalendar2.getTimeInMillis();
-
-                if(time1>time2){
+                if (MeasurementDates.isAfterDay(myCalendar.getTime(), myCalendar2.getTime())) {
                     Toast.makeText(getContext(),"Second Date must be after the first one",Toast.LENGTH_SHORT).show();
                     return;
-
                 }
 
                 Intent intent = new Intent(getContext(),TheBook.class);
@@ -106,8 +97,6 @@ public class Tab3Book extends Fragment {
                 myCalendar.set(Calendar.YEAR, year);
                 myCalendar.set(Calendar.MONTH, monthOfYear);
                 myCalendar.set(Calendar.DAY_OF_MONTH, dayOfMonth);
-                long time1 = myCalendar.getTimeInMillis();
-                long time2 = temp.getTimeInMillis();
                 updateLabel();
 //                if (time1>time2){
 //                    updateLabel();
@@ -165,19 +154,11 @@ public class Tab3Book extends Fragment {
 
 
     private void updateLabel() {
-
-        String myFormat = "dd-MM-yyyy"; //In which you need put here
-        SimpleDateFormat sdf = new SimpleDateFormat(myFormat, Locale.ENGLISH);
-
-        date1.setText(sdf.format(myCalendar.getTime()));
+        date1.setText(MeasurementDates.formatUi(myCalendar.getTime()));
     }
 
     private void updateLabel2() {
-
-        String myFormat = "dd-MM-yyyy"; //In which you need put here
-        SimpleDateFormat sdf = new SimpleDateFormat(myFormat, Locale.ENGLISH);
-
-        date2.setText(sdf.format(myCalendar2.getTime()));
+        date2.setText(MeasurementDates.formatUi(myCalendar2.getTime()));
     }
 
 }

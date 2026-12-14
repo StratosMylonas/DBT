@@ -43,8 +43,14 @@ public abstract class DemoBase extends AppCompatActivity implements ActivityComp
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        tfRegular = Typeface.createFromAsset(getAssets(), "OpenSans-Regular.ttf");
-        tfLight = Typeface.createFromAsset(getAssets(), "OpenSans-Light.ttf");
+        try {
+            tfRegular = Typeface.createFromAsset(getAssets(), "OpenSans-Regular.ttf");
+            tfLight = Typeface.createFromAsset(getAssets(), "OpenSans-Light.ttf");
+        } catch (RuntimeException ex) {
+            android.util.Log.e("DBT", "Chart fonts are missing. Using the default typeface.", ex);
+            tfRegular = Typeface.DEFAULT;
+            tfLight = Typeface.DEFAULT;
+        }
     }
 
     protected float getRandom(float range, float start) {

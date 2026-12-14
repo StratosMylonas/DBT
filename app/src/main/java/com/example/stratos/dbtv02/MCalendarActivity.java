@@ -2,7 +2,6 @@ package com.example.stratos.dbtv02;
 
 import android.app.AlertDialog;
 import android.content.pm.ActivityInfo;
-import android.database.Cursor;
 import android.os.Bundle;
 import android.widget.CalendarView;
 import android.widget.TextView;
@@ -12,143 +11,76 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
 
 public class MCalendarActivity extends AppCompatActivity {
-    DatabaseHelper myDb;
-    TextView date;
+    private DatabaseHelper database;
+    private TextView date;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         setContentView(R.layout.activity_mcalendar);
-        myDb = new DatabaseHelper(this);
+        database = new DatabaseHelper(this);
         CalendarView calendarView = findViewById(R.id.calendarView3);
         date = findViewById(R.id.textView2);
 
-        Calendar c = Calendar.getInstance();
-        int dayOfWeek = c.get(Calendar.DAY_OF_WEEK);// this will for example return 2 for tuesday
-        int dayOfMonth = c.get(Calendar.DAY_OF_MONTH);
-        date.setText(ConvertWeekDate(dayOfWeek, dayOfMonth));
+        Calendar today = Calendar.getInstance();
+        date.setText(convertWeekDate(today.get(Calendar.DAY_OF_WEEK), today.get(Calendar.DAY_OF_MONTH)));
 
-
-        calendarView.setOnDateChangeListener((view, year, month, dayOfMonth1) -> {
-
-            Calendar c1 = Calendar.getInstance();
-            c1.set(year, month, dayOfMonth1);
-            int dayOfWeek1 = c1.get(Calendar.DAY_OF_WEEK); // this will for example return 2 for tuesday
-            date.setText(ConvertWeekDate(dayOfWeek1, dayOfMonth1));
-
-            viewDayData(dayOfMonth1, month, year);
+        calendarView.setOnDateChangeListener((view, year, month, dayOfMonth) -> {
+            Calendar selected = Calendar.getInstance();
+            selected.set(year, month, dayOfMonth);
+            date.setText(convertWeekDate(selected.get(Calendar.DAY_OF_WEEK), dayOfMonth));
+            viewDayData(dayOfMonth, month, year);
         });
-
     }
 
-    public String ConvertWeekDate(int dayOfWeek, int dayOfMonth) {
-        if (dayOfWeek == 1) {
+    public String convertWeekDate(int dayOfWeek, int dayOfMonth) {
+        if (dayOfWeek == Calendar.SUNDAY) {
             return "SUN " + dayOfMonth;
-        } else if (dayOfWeek == 2) {
+        } else if (dayOfWeek == Calendar.MONDAY) {
             return "MON " + dayOfMonth;
-        } else if (dayOfWeek == 3) {
+        } else if (dayOfWeek == Calendar.TUESDAY) {
             return "TUE " + dayOfMonth;
-        } else if (dayOfWeek == 4) {
+        } else if (dayOfWeek == Calendar.WEDNESDAY) {
             return "WED " + dayOfMonth;
-        } else if (dayOfWeek == 5) {
+        } else if (dayOfWeek == Calendar.THURSDAY) {
             return "THU " + dayOfMonth;
-        } else if (dayOfWeek == 6) {
+        } else if (dayOfWeek == Calendar.FRIDAY) {
             return "FRI " + dayOfMonth;
         } else {
             return "SAT " + dayOfMonth;
-
         }
-
-    }
-
-    public void viewAll() {
-
-
-        Cursor res = myDb.getAllData();
-        if (res.getCount() == 0) {
-            // show message
-            Toast.makeText(MCalendarActivity.this, "No Measurements", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        ArrayList<String> list = new ArrayList<>();
-
-        StringBuilder buffer = new StringBuilder();
-        while (res.moveToNext()) {
-
-            buffer.append("Date :").append(res.getString(1)).append("\n");
-            buffer.append("Value :").append(res.getString(2)).append("\n");
-
-            list.add(buffer.toString());
-            buffer.delete(0, buffer.length());
-        }
-
-        // Show all data
-        showMessage("Measurements", list);
-
-
     }
 
     public void viewDayData(int day, int month, int year) {
-        String Current_Date;
-        String[] splits;
-        month++;
-        if (day < 10) {
-            if (month < 10) {
-                Current_Date = "0" + day + "-" + "0" + month + "-" + year;
-            } else {
-                Current_Date = "0" + day + "-" + month + "-" + year;
-            }
-        } else {
-            if (month < 10) {
-                Current_Date = day + "-" + "0" + month + "-" + year;
-            } else {
-                Current_Date = day + "-" + month + "-" + year;
-            }
-        }
-
-
-        Cursor res = myDb.getAllData();
-        if (res.getCount() == 0) {
-            // show message
-            Toast.makeText(MCalendarActivity.this, "No Measurements", Toast.LENGTH_SHORT).show();
+        List<MeasurementRecord> rows = database.getMeasurements();
+        if (rows.isEmpty()) {
+            Toast.makeText(this, "No Measurements", Toast.LENGTH_SHORT).show();
             return;
         }
 
         ArrayList<String> list = new ArrayList<>();
-
-        StringBuilder buffer = new StringBuilder();
-        while (res.moveToNext()) {
-            buffer.append(res.getString(1).substring(11, 16)).append("\n");
-            buffer.append(res.getString(2)).append(" mg/dl").append("\n");
-            splits = res.getString(1).split(" ");
-
-            if (Current_Date.equals(splits[0])) {
-                list.add(buffer.toString());
+        for (MeasurementRecord row : rows) {
+            Date stored = MeasurementDates.parseStorage(row.storedDateTime);
+            if (stored == null || !MeasurementDates.isSameDay(stored, year, month, day)) {
+                continue;
             }
-
-            buffer.delete(0, buffer.length());
+            String clock = row.storedDateTime.length() >= 16 ? row.storedDateTime.substring(11, 16) : row.storedDateTime;
+            list.add(clock + "\n" + row.value + " mg/dl\n");
         }
-
-        // Show all data
         showMessage("Measurements", list);
-
-
     }
-
 
     public void showMessage(String title, ArrayList<String> list) {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setCancelable(true);
         builder.setTitle(title);
-
         builder.setItems(list.toArray(new String[0]), (dialogInterface, i) -> {
-
         });
         builder.show();
     }
-
 }

@@ -1,7 +1,6 @@
 package com.example.stratos.dbtv02;
 
 import android.content.Intent;
-import android.database.Cursor;
 import androidx.fragment.app.Fragment;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -13,6 +12,8 @@ import android.view.animation.LinearInterpolator;
 import android.widget.ArrayAdapter;
 import android.widget.ImageButton;
 import android.widget.ListView;
+
+import java.util.List;
 
 /**
  * Created by Stratos on 11/18/2016.
@@ -44,21 +45,21 @@ public class Tab1Profile extends Fragment {
         update = (ImageButton) rootView.findViewById(R.id.imageButton10);
 
 
-        Cursor res = myDb.getAllPersonalData();
-        if (res.getCount()== 0){
+        List<PatientRecord> patients = myDb.getPatients();
+        if (patients.isEmpty()){
             Intent intent = new Intent (getContext(),Tab1ProfileUpdate.class);
             startActivity(intent);
         }
         else {
-            res.moveToNext();
-            name [0] = res.getString(1);
-            name[1] =res.getString(2);
-            location[0] = res.getString(3);
-            location[1] = res.getString(4);
-            location[2] = res.getString(5);
-            contact[0] = res.getString(6);
-            contact[1] = res.getString(7);
-            contact[2] = res.getString(8);
+            PatientRecord patient = patients.get(0);
+            name [0] = patient.name;
+            name[1] = patient.surname;
+            location[0] = patient.address;
+            location[1] = patient.hometown;
+            location[2] = patient.postalCode;
+            contact[0] = patient.email;
+            contact[1] = patient.phone;
+            contact[2] = patient.mobile;
 
 
             adapter1 = new ArrayAdapter<String>(getContext(),android.R.layout.simple_list_item_1,name);

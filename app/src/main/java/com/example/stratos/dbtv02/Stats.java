@@ -1,19 +1,14 @@
 package com.example.stratos.dbtv02;
 
 import android.Manifest;
-import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.database.Cursor;
-import android.net.Uri;
 import android.os.Bundle;
-import androidx.core.content.ContextCompat;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.WindowManager;
-import android.widget.SeekBar;
-import android.widget.SeekBar.OnSeekBarChangeListener;
-import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.core.content.ContextCompat;
 
 import com.github.mikephil.charting.charts.BarChart;
 import com.github.mikephil.charting.components.XAxis;
@@ -26,12 +21,11 @@ import com.github.mikephil.charting.interfaces.datasets.IDataSet;
 import com.github.mikephil.charting.utils.ColorTemplate;
 
 import java.util.ArrayList;
+import java.util.List;
 
-public class Stats extends DemoBase implements OnSeekBarChangeListener {
+public class Stats extends DemoBase {
 
     private BarChart chart;
-    private SeekBar seekBarX, seekBarY;
-    private TextView tvX, tvY;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,96 +33,42 @@ public class Stats extends DemoBase implements OnSeekBarChangeListener {
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 WindowManager.LayoutParams.FLAG_FULLSCREEN);
         setContentView(R.layout.activity_stats);
-
-        setTitle("AnotherBarActivity");
-
-        tvX = findViewById(R.id.tvXMax);
-        tvY = findViewById(R.id.tvYMax);
-
-        seekBarX = findViewById(R.id.seekBar1);
-        seekBarX.setOnSeekBarChangeListener(this);
-
-        seekBarY = findViewById(R.id.seekBar2);
-        seekBarY.setOnSeekBarChangeListener(this);
+        setTitle(getString(R.string.txt_statistics));
 
         chart = findViewById(R.id.chart1);
-
         chart.getDescription().setEnabled(false);
-
-        // if more than 60 entries are displayed in the chart, no values will be
-        // drawn
         chart.setMaxVisibleValueCount(60);
-
-        // scaling can now only be done on x- and y-axis separately
         chart.setPinchZoom(false);
-
         chart.setDrawBarShadow(false);
         chart.setDrawGridBackground(false);
 
         XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxisPosition.BOTTOM);
         xAxis.setDrawGridLines(false);
-
         chart.getAxisLeft().setDrawGridLines(false);
-
-        // setting data
-        seekBarX.setProgress(10);
-        seekBarY.setProgress(100);
-
-        // add a nice and smooth animation
+        chart.getLegend().setEnabled(false);
         chart.animateY(1500);
 
-        chart.getLegend().setEnabled(false);
-    }
-
-    @Override
-    public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-
-        tvX.setText(String.valueOf(seekBarX.getProgress()));
-        tvY.setText(String.valueOf(seekBarY.getProgress()));
+        List<MeasurementRecord> rows = new DatabaseHelper(this).getLast24Hours();
+        if (rows.isEmpty()) {
+            Toast.makeText(this, "No Measurements", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
 
         ArrayList<BarEntry> values = new ArrayList<>();
-        DatabaseHelper myDb = new DatabaseHelper(this);
-        Cursor res = myDb.get24hData();
-        if(res.getCount() == 0) {
-            // show message
-            Toast.makeText(Stats.this, "No Measurements", Toast.LENGTH_SHORT).show();
-            finish();
+        for (int i = 0; i < rows.size(); i++) {
+            values.add(new BarEntry(i, rows.get(i).value));
         }
-
-        res.moveToLast();
-        int i = 0;
-        while (res.moveToPrevious()) {
-            values.add(new BarEntry(i, Integer.parseInt(res.getString(2))));
-            i++;
-        }
-
-//        for (int i = 0; i < res.getCount(); i++) {
-//            values.add(new BarEntry(i, val));
-//        }
-
-        BarDataSet set1;
-
-        if (chart.getData() != null &&
-                chart.getData().getDataSetCount() > 0) {
-            set1 = (BarDataSet) chart.getData().getDataSetByIndex(0);
-            set1.setValues(values);
-            chart.getData().notifyDataChanged();
-            chart.notifyDataSetChanged();
-        } else {
-            set1 = new BarDataSet(values, "Data Set");
-            set1.setColors(ColorTemplate.VORDIPLOM_COLORS);
-            set1.setValueTextSize(10f);
-            set1.setDrawValues(true);
-
-            ArrayList<IBarDataSet> dataSets = new ArrayList<>();
-            dataSets.add(set1);
-
-            BarData data = new BarData(dataSets);
-            chart.setData(data);
-            chart.setFitBars(true);
-        }
-
+        BarDataSet set = new BarDataSet(values, "Data Set");
+        set.setColors(ColorTemplate.VORDIPLOM_COLORS);
+        set.setValueTextSize(10f);
+        set.setDrawValues(true);
+        ArrayList<IBarDataSet> dataSets = new ArrayList<>();
+        dataSets.add(set);
+        BarData data = new BarData(dataSets);
+        chart.setData(data);
+        chart.setFitBars(true);
         chart.invalidate();
     }
 
@@ -141,71 +81,40 @@ public class Stats extends DemoBase implements OnSeekBarChangeListener {
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-
-        switch (item.getItemId()) {
-            case R.id.viewGithub: {
-                Intent i = new Intent(Intent.ACTION_VIEW);
-                i.setData(Uri.parse("https://github.com/PhilJay/MPAndroidChart/blob/master/MPChartExample/src/com/xxmassdeveloper/mpchartexample/AnotherBarActivity.java"));
-                startActivity(i);
-                break;
+        if (chart.getData() == null) {
+            return true;
+        }
+        int itemId = item.getItemId();
+        if (itemId == R.id.actionToggleValues) {
+            for (IDataSet set : chart.getData().getDataSets()) {
+                set.setDrawValues(!set.isDrawValuesEnabled());
             }
-            case R.id.actionToggleValues: {
-
-                for (IDataSet set : chart.getData().getDataSets())
-                    set.setDrawValues(!set.isDrawValuesEnabled());
-
-                chart.invalidate();
-                break;
+            chart.invalidate();
+        } else if (itemId == R.id.actionToggleHighlight) {
+            chart.getData().setHighlightEnabled(!chart.getData().isHighlightEnabled());
+            chart.invalidate();
+        } else if (itemId == R.id.actionTogglePinch) {
+            chart.setPinchZoom(!chart.isPinchZoomEnabled());
+            chart.invalidate();
+        } else if (itemId == R.id.actionToggleAutoScaleMinMax) {
+            chart.setAutoScaleMinMaxEnabled(!chart.isAutoScaleMinMaxEnabled());
+            chart.notifyDataSetChanged();
+        } else if (itemId == R.id.actionToggleBarBorders) {
+            for (IBarDataSet set : chart.getData().getDataSets()) {
+                ((BarDataSet) set).setBarBorderWidth(set.getBarBorderWidth() == 1.f ? 0.f : 1.f);
             }
-            /*
-            case R.id.actionToggleIcons: { break; }
-             */
-            case R.id.actionToggleHighlight: {
-
-                if(chart.getData() != null) {
-                    chart.getData().setHighlightEnabled(!chart.getData().isHighlightEnabled());
-                    chart.invalidate();
-                }
-                break;
-            }
-            case R.id.actionTogglePinch: {
-                chart.setPinchZoom(!chart.isPinchZoomEnabled());
-
-                chart.invalidate();
-                break;
-            }
-            case R.id.actionToggleAutoScaleMinMax: {
-                chart.setAutoScaleMinMaxEnabled(!chart.isAutoScaleMinMaxEnabled());
-                chart.notifyDataSetChanged();
-                break;
-            }
-            case R.id.actionToggleBarBorders: {
-                for (IBarDataSet set : chart.getData().getDataSets())
-                    ((BarDataSet)set).setBarBorderWidth(set.getBarBorderWidth() == 1.f ? 0.f : 1.f);
-
-                chart.invalidate();
-                break;
-            }
-            case R.id.animateX: {
-                chart.animateX(2000);
-                break;
-            }
-            case R.id.animateY: {
-                chart.animateY(2000);
-                break;
-            }
-            case R.id.animateXY: {
-
-                chart.animateXY(2000, 2000);
-                break;
-            }
-            case R.id.actionSave: {
-                if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
-                    saveToGallery();
-                } else {
-                    requestStoragePermission(chart);
-                }
-                break;
+            chart.invalidate();
+        } else if (itemId == R.id.animateX) {
+            chart.animateX(2000);
+        } else if (itemId == R.id.animateY) {
+            chart.animateY(2000);
+        } else if (itemId == R.id.animateXY) {
+            chart.animateXY(2000, 2000);
+        } else if (itemId == R.id.actionSave) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
+                saveToGallery();
+            } else {
+                requestStoragePermission(chart);
             }
         }
         return true;
@@ -213,12 +122,6 @@ public class Stats extends DemoBase implements OnSeekBarChangeListener {
 
     @Override
     protected void saveToGallery() {
-        saveToGallery(chart, "AnotherBarActivity");
+        saveToGallery(chart, "Statistics");
     }
-
-    @Override
-    public void onStartTrackingTouch(SeekBar seekBar) {}
-
-    @Override
-    public void onStopTrackingTouch(SeekBar seekBar) {}
 }

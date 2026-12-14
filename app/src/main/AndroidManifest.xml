@@ -2,14 +2,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.example.stratos.dbtv02">
 
-    <uses-permission android:name="android.permission.BLUETOOTH" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
-    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
+        android:name=".DbtApplication"
+        android:allowBackup="false"
         android:icon="@drawable/logo1"
         android:label="@string/app_name"
         android:supportsRtl="true"
@@ -23,15 +28,28 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".NewMeasurement" />
-        <activity android:name=".Reminder" />
-        <activity android:name=".MCalendarActivity" />
-        <activity android:name=".Measurement_List" />
-        <activity android:name=".Tab1ProfileUpdate" />
-        <activity android:name=".Tab2ProfileUpdate" />
+        <activity
+            android:name=".NewMeasurement"
+            android:exported="false" />
+        <activity
+            android:name=".Reminder"
+            android:exported="false" />
+        <activity
+            android:name=".MCalendarActivity"
+            android:exported="false" />
+        <activity
+            android:name=".Measurement_List"
+            android:exported="false" />
+        <activity
+            android:name=".Tab1ProfileUpdate"
+            android:exported="false" />
+        <activity
+            android:name=".Tab2ProfileUpdate"
+            android:exported="false" />
         <activity
             android:name=".DeviceListActivity"
             android:configChanges="orientation|keyboardHidden"
+            android:exported="false"
             android:theme="@android:style/Theme.Dialog" />
 
         <receiver
@@ -43,22 +61,28 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-        <activity android:name=".Stats" />
+            android:exported="false" />
+        <activity
+            android:name=".Stats"
+            android:exported="false" />
         <activity
             android:name=".MedBook"
+            android:exported="false"
             android:label="@string/title_activity_med_book"
             android:theme="@style/AppTheme" />
-        <activity android:name=".TheBook" />
+        <activity
+            android:name=".TheBook"
+            android:exported="false" />
     </application>
 
 </manifest>

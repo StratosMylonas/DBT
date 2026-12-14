@@ -1,6 +1,5 @@
 # Add project specific ProGuard rules here.
-# By default, the flags in this file are appended to flags specified
-# in F:\Users\Stratos\AppData\Local\Android\sdk/tools/proguard/proguard-android.txt
+# By default, the flags in this file are appended to the default Android ProGuard file.
 # You can edit the include path and order by changing the proguardFiles
 # directive in build.gradle.
 #

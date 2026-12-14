@@ -1,7 +1,6 @@
 package com.example.stratos.dbtv02;
 
 import android.content.Intent;
-import android.database.Cursor;
 import androidx.fragment.app.Fragment;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -13,6 +12,8 @@ import android.view.animation.LinearInterpolator;
 import android.widget.ArrayAdapter;
 import android.widget.ImageButton;
 import android.widget.ListView;
+
+import java.util.List;
 
 /**
  * Created by Stratos on 11/18/2016.
@@ -35,18 +36,18 @@ public class Tab2Doctor extends Fragment {
         String [] docInfo = new String[5];
 
 
-        Cursor res = myDb.getAllDoctorsData();
-        if (res.getCount()== 0){
+        List<DoctorRecord> doctors = myDb.getDoctors();
+        if (doctors.isEmpty()){
             Intent intent = new Intent (getContext(),Tab2ProfileUpdate.class);
             startActivity(intent);
         }
         else {
-            res.moveToNext();
-            docInfo[0]=res.getString(1);
-            docInfo[1]=res.getString(2);
-            docInfo[2]=res.getString(3);
-            docInfo[3]=res.getString(4);
-            docInfo[4]=res.getString(5);
+            DoctorRecord doctor = doctors.get(0);
+            docInfo[0]=doctor.name;
+            docInfo[1]=doctor.surname;
+            docInfo[2]=doctor.address;
+            docInfo[3]=doctor.email;
+            docInfo[4]=doctor.phone;
 
             adapter = new ArrayAdapter<String>(getContext(),android.R.layout.simple_list_item_1,docInfo);
             list.setAdapter(adapter);

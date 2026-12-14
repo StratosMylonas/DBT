@@ -1,7 +1,5 @@
 package com.example.stratos.dbtv02;
 
-import java.util.Set;
-
 import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
@@ -11,65 +9,88 @@ import android.util.Log;
 import android.view.View;
 import android.view.Window;
 import android.widget.AdapterView;
+import android.widget.AdapterView.OnItemClickListener;
 import android.widget.ArrayAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
-import android.widget.AdapterView.OnItemClickListener;
+
+import java.util.Set;
 
 public class DeviceListActivity extends Activity {
-    protected static final String TAG = "TAG";
-    private BluetoothAdapter mBluetoothAdapter;
-    private ArrayAdapter<String> mPairedDevicesArrayAdapter;
+    private static final String TAG = "DBT";
+    private BluetoothAdapter bluetoothAdapter;
+    private ArrayAdapter<String> pairedDevicesAdapter;
 
     @Override
-    protected void onCreate(Bundle mSavedInstanceState) {
-        super.onCreate(mSavedInstanceState);
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_INDETERMINATE_PROGRESS);
         setContentView(R.layout.device_list);
 
         setResult(Activity.RESULT_CANCELED);
-        mPairedDevicesArrayAdapter = new ArrayAdapter<>(this, R.layout.device_name);
+        pairedDevicesAdapter = new ArrayAdapter<>(this, R.layout.device_name);
 
-        ListView mPairedListView = findViewById(R.id.paired_devices);
-        mPairedListView.setAdapter(mPairedDevicesArrayAdapter);
-        mPairedListView.setOnItemClickListener(mDeviceClickListener);
+        ListView pairedListView = findViewById(R.id.paired_devices);
+        pairedListView.setAdapter(pairedDevicesAdapter);
+        pairedListView.setOnItemClickListener(deviceClickListener);
 
-        mBluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
-        Set<BluetoothDevice> mPairedDevices = mBluetoothAdapter.getBondedDevices();
+        bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
+        if (bluetoothAdapter == null) {
+            pairedDevicesAdapter.add("Bluetooth is not available");
+            return;
+        }
 
-        if (mPairedDevices.size() > 0) {
-            findViewById(R.id.title_paired_devices).setVisibility(View.VISIBLE);
-            for (BluetoothDevice mDevice : mPairedDevices) {
-                mPairedDevicesArrayAdapter.add(mDevice.getName() + "\n" + mDevice.getAddress());
+        try {
+            Set<BluetoothDevice> pairedDevices = bluetoothAdapter.getBondedDevices();
+            if (pairedDevices.size() > 0) {
+                findViewById(R.id.title_paired_devices).setVisibility(View.VISIBLE);
+                for (BluetoothDevice device : pairedDevices) {
+                    pairedDevicesAdapter.add(device.getName() + "\n" + device.getAddress());
+                }
+            } else {
+                pairedDevicesAdapter.add("None Paired");
             }
-        } else {
-            String mNoDevices = "None Paired";
-            mPairedDevicesArrayAdapter.add(mNoDevices);
+        } catch (SecurityException ex) {
+            Log.e(TAG, "Bluetooth permission is missing", ex);
+            pairedDevicesAdapter.add("Bluetooth permission is required");
         }
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (mBluetoothAdapter != null) {
-            mBluetoothAdapter.cancelDiscovery();
+        if (bluetoothAdapter != null) {
+            try {
+                bluetoothAdapter.cancelDiscovery();
+            } catch (SecurityException ex) {
+                Log.e(TAG, "Bluetooth permission is missing", ex);
+            }
         }
     }
 
-    private final OnItemClickListener mDeviceClickListener = new OnItemClickListener() {
-        public void onItemClick(AdapterView<?> mAdapterView, View mView, int mPosition, long mLong) {
-            mBluetoothAdapter.cancelDiscovery();
-            String mDeviceInfo = ((TextView) mView).getText().toString();
-            String mDeviceAddress = mDeviceInfo.substring(mDeviceInfo.length() - 17);
-            Log.v(TAG, "Device_Address " + mDeviceAddress);
+    private final OnItemClickListener deviceClickListener = new OnItemClickListener() {
+        public void onItemClick(AdapterView<?> adapterView, View view, int position, long id) {
+            if (bluetoothAdapter == null) {
+                return;
+            }
+            try {
+                bluetoothAdapter.cancelDiscovery();
+            } catch (SecurityException ex) {
+                Log.e(TAG, "Bluetooth permission is missing", ex);
+                return;
+            }
+            String deviceInfo = ((TextView) view).getText().toString();
+            if (deviceInfo.length() < 17 || !deviceInfo.contains(":")) {
+                return;
+            }
+            String deviceAddress = deviceInfo.substring(deviceInfo.length() - 17);
 
-            Bundle mBundle = new Bundle();
-            mBundle.putString("DeviceAddress", mDeviceAddress);
-            Intent mBackIntent = new Intent();
-            mBackIntent.putExtras(mBundle);
-            setResult(Activity.RESULT_OK, mBackIntent);
+            Bundle bundle = new Bundle();
+            bundle.putString("DeviceAddress", deviceAddress);
+            Intent result = new Intent();
+            result.putExtras(bundle);
+            setResult(Activity.RESULT_OK, result);
             finish();
         }
     };
-
 }
