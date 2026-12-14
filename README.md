@@ -19,6 +19,18 @@ From the home screen you can open:
 - Statistics, a bar chart of readings from the last 24 hours
 - Reminder, a daily notification at the times you turn on
 
+## Screenshots
+
+Captured on an Android 14 emulator with test readings.
+
+| Home | New measurement | Measurements list |
+| --- | --- | --- |
+| <img src="docs/screenshots/home.png" width="220" alt="Home screen"> | <img src="docs/screenshots/new-measurement.png" width="220" alt="New measurement screen"> | <img src="docs/screenshots/measurements-list.png" width="220" alt="Measurements list"> |
+
+| Calendar | Statistics |
+| --- | --- |
+| <img src="docs/screenshots/calendar.png" width="220" alt="Calendar day view"> | <img src="docs/screenshots/statistics.png" width="220" alt="Statistics chart"> |
+
 ## Arduino sketch
 
 `Arduino/sketch/sketch.ino` is the companion prototype for a custom meter. It reads an analog pin, shows a value on a 16x2 LCD, and prints voltages and then a rounded mg/dl number on serial at 9600 baud. The conversion in the sketch is `voltage * 53 + 14`. That is an undocumented student calibration, not a clinical formula.
